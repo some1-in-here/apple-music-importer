@@ -1,0 +1,7 @@
+{
+  "songsPath": "./example/example-songs.txt",
+  "credentials": {
+    "userToken": "user's JWT token",
+    "mediaUserToken": "user's media token"
+  }
+}

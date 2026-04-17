@@ -1,0 +1,13 @@
+{
+  "name": "apple-music-importer",
+  "version": "1.0.0",
+  "description": "Apple Music Importer is a tool designed to import music from local text file into Apple Music.",
+  "license": "MIT",
+  "author": "Vladimir Govorov",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node ./src/index.js --config-json-path=./config.json"
+  }
+}
