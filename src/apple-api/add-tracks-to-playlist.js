@@ -6,9 +6,12 @@ export async function addTracksToPlaylist(trackIds, credentials) {
             type: "songs"
         }))
     };
+    const url = `https://api.music.apple.com/v1/me/library/playlists/${credentials.playlistId}/tracks`;
+    console.log(`[addTracksToPlaylist] POST ${url} with ${trackIds.length} tracks`);
 
+    const start = Date.now();
     const result = await fetch(
-        `https://api.music.apple.com/v1/me/library/playlists/${credentials.playlistId}/tracks`,
+        url,
         {
             method: "POST",
             headers: {
@@ -19,10 +22,13 @@ export async function addTracksToPlaylist(trackIds, credentials) {
             body: JSON.stringify(body)
         }
     );
+    console.log(`[addTracksToPlaylist] <- ${result.status} ${result.statusText} (${Date.now() - start}ms)`);
 
     if (!result.ok) {
+        const bodyText = await result.text().catch(() => "<unreadable>");
+        console.error(`[addTracksToPlaylist] Error body: ${bodyText.slice(0, 1000)}`);
         throw new Error(`Failed to add songs to playlist:${credentials.playlistId}, httpErrorCode:${result.status}`);
     }
 
-    console.log(`${trackIds.length} songs added to the playlist:${credentials.playlistId}`);
+    console.log(`[addTracksToPlaylist] ${trackIds.length} songs added to the playlist:${credentials.playlistId}`);
 }

@@ -8,8 +8,11 @@ export async function createPlaylist(creds) {
             description: "Created by importer"
         }
     };
+    const url = `${BASE_URL}/me/library/playlists`;
+    console.log(`[createPlaylist] POST ${url} body=${JSON.stringify(body)}`);
 
-    const res = await fetch(`${BASE_URL}/me/library/playlists`, {
+    const start = Date.now();
+    const res = await fetch(url, {
         method: "POST",
         headers: {
             Authorization: `Bearer ${creds.userToken}`,
@@ -18,16 +21,27 @@ export async function createPlaylist(creds) {
         },
         body: JSON.stringify(body)
     });
+    console.log(`[createPlaylist] <- ${res.status} ${res.statusText} (${Date.now() - start}ms)`);
 
-    const data = await res.json();
+    const rawText = await res.text();
+    console.log(`[createPlaylist] Response body (first 1000 chars): ${rawText.slice(0, 1000)}`);
+
+    let data;
+    try {
+        data = JSON.parse(rawText);
+    } catch (err) {
+        console.error(`[createPlaylist] Failed to parse JSON:`, err);
+        throw new Error(`Failed to parse createPlaylist response: ${err.message}`);
+    }
 
     const playlistId = data.data?.[0]?.id;
 
     if (!playlistId) {
+        console.error(`[createPlaylist] No playlistId in response. Full data:`, JSON.stringify(data));
         throw new Error("Failed to create playlist");
     }
 
-    console.log("Created playlist:", playlistId);
+    console.log("[createPlaylist] Created playlist:", playlistId);
 
     return playlistId;
 }

@@ -18,7 +18,7 @@ Follow the steps below to install:
 2. clone repository via `git clone <url>` command;
 ```sh
 git clone https://github.com/some1-in-here/Apple-Music-Importer.git
-cd apple-music-importer
+cd Apple-Music-Importer
 ```
 
 ## Preparation
@@ -29,6 +29,7 @@ Open `config.json` and change needed options:
     - `userToken` - **required** field;
     - `mediaUserToken` - **required** field.
 * `playlistId` - **optional** field. You can set existing Apple Music's playlist ID to add the abovementioned songs into this playlist.
+* `playlistName` - **optional** field inside `credentials`. Name for the new playlist. Can also be passed via the `--playlist-name` CLI flag, which takes precedence over this config value. If neither is set, a name like `Imported Playlist <random>` is used.
 * `previousOutputInfo` - **optional** field. This field needed when, for some reason, the program stopped, with error or due to user command(sigint/sigterm/etc...). If you provide this field - the script will start the execution and restore its state via provided path. Example path: `./tmp/timstamp/pid/`;
 
 #### Steps to Retrieve API Headers
@@ -43,6 +44,12 @@ Open `config.json` and change needed options:
 
 ```sh
 node ./src/index.js --config-json-path=./config.json
+```
+
+Optionally provide a playlist name via CLI (overrides `credentials.playlistName` from the config):
+
+```sh
+node ./src/index.js --config-json-path=./config.json --playlist-name="Melodic Metal"
 ```
 
 
