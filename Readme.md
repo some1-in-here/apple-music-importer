@@ -1,58 +1,58 @@
-# Apple Music Importer
+# Music Importer
 
-Apple Music Importer is a tool designed to import music from local text file into Apple Music.
-
-## Disclaimer
-
-This tool was developed for personal use and is not officially supported. Functionality is not guaranteed, and the author assumes no responsibility for any issues or damages resulting from its use. Use it at your own discretion.
-
-## Limitations
-
-Some songs cannot be found on Apple Music, so these won't be imported. 
+Import a list of songs from a text file into an Apple Music playlist.
 
 ## Installation
 
-Follow the steps below to install:
+Install Node.js 24 or newer and pnpm, then run:
 
-1. install `node js`;
-2. clone repository via `git clone <url>` command;
 ```sh
-git clone https://github.com/some1-in-here/Apple-Music-Importer.git
-cd Apple-Music-Importer
+git clone --branch improvements https://github.com/some1-in-here/apple-music-importer.git
+cd apple-music-importer
+pnpm install --frozen-lockfile
+
+# check existing parameters
+pnpm start --help
 ```
 
 ## Preparation
-To start using a program you should prepare `config.json` file to allow the script to access Apple Music API. 
-Open `config.json` and change needed options:
-* `songsPath` - **required** option to provide a path to your songs you want to import into Apple Music.
-* `credentials` - **required** option to access Apple Music API. These options can be retrieved from https://music.apple.com. See [here](Steps to Retrieve API Headers). Have to contain:
-    - `userToken` - **required** field;
-    - `mediaUserToken` - **required** field.
-* `playlistId` - **optional** field. You can set existing Apple Music's playlist ID to add the abovementioned songs into this playlist.
-* `playlistName` - **optional** field inside `credentials`. Name for the new playlist. Can also be passed via the `--playlist-name` CLI flag, which takes precedence over this config value. If neither is set, a name like `Imported Playlist <random>` is used.
-* `previousOutputInfo` - **optional** field. This field needed when, for some reason, the program stopped, with error or due to user command(sigint/sigterm/etc...). If you provide this field - the script will start the execution and restore its state via provided path. Example path: `./tmp/timstamp/pid/`;
 
-#### Steps to Retrieve API Headers
-
-1. Open [Apple Music](https://music.apple.com) in a web browser(It's better to use Google Chrome to find them easier).
-2. Open Developer Tools and navigate to the **Network** tab.
-3. Find `Bearer` header and place it into `config.json -> credentials -> userToken` **excluding** `Bearer` word. ![Example of getting Bearer token](./example/bearer-token-example.png)
-4. Find `Media-User-Token` header and place it into `config.json -> credentials -> mediaUserToken`. ![Example of getting Media-User-Token header](./example/media-user-token-example.png)
-
-
-## Usage
-
+Create a `data` folder. Copy [config.example.json](example/config.example.json) to `data/config.json` and [songs.example.txt](example/songs.example.txt) to `data/songs.txt`:
 ```sh
-node ./src/index.js --config-json-path=./config.json
+mkdir -p data
+cp ./example/config.example.json ./data/config.json
+cp ./example/songs.example.txt ./data/songs.txt
 ```
 
-Optionally provide a playlist name via CLI (overrides `credentials.playlistName` from the config):
+Edit `data/songs.txt`. Put one song per line in `Artist - Title` format. In `data/config.json`, set `playlist.name` for a new playlist or replace it with `playlist.id` to add songs to an existing one.
+
+## Supported music providers
+
+<details open>
+<summary><b>Apple Music</b></summary>
+
+1. Sign in to [Apple Music](https://music.apple.com) in your browser.<br>
+2. Open Developer Tools → **Network**, then reload the page. Select a request to `amp-api.music.apple.com` or `api.music.apple.com` and open **Headers → Request Headers**.<br>
+3. Copy the value of `Authorization` without the `Bearer ` prefix into `credentials.userToken` in `data/config.json`.<br>
+![Authorization header in the Network tab](example/bearer-token.example.png)
+4. Copy the value of `Media-User-Token` into `credentials.mediaUserToken`.
+![Media-User-Token header in the Network tab](example/media-user-token.example.png)
+
+</details>
+
+## Run the import
 
 ```sh
-node ./src/index.js --config-json-path=./config.json --playlist-name="Melodic Metal"
+pnpm start
 ```
 
+If interrupted, resume with `pnpm start --resume=./tmp/import-XXXXXX` using the path printed by the importer.
+
+If the outcome is unknown, check Apple Music before retrying:
+
+- **Playlist creation** — use `--created-playlist-id=ID` if it exists, or `--retry-playlist-creation` if it does not.
+- **Adding tracks** — use `--resolve-track-batch=confirm-added` if the whole batch was added, or `--resolve-track-batch=retry` if none were added.
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](./LICENSE) file for details.
+[MIT](LICENSE)
