@@ -3,11 +3,10 @@ import { Command, Option } from "commander";
 import pino from "pino";
 import pretty from "pino-pretty";
 import { FsCacher, RamCacher } from "./cache/index.ts";
-import type { CacherSnapshot } from "./cache/index.ts";
+import type { ImportState, Recovery, ImportResult } from "./playlist-import/index.ts";
 import { readConfig } from "./config.ts";
 import { importConfiguredPlaylist } from "./import-from-config.ts";
-import { UnconfirmedPlaylistCreationError, UnconfirmedTrackBatchError } from "./import-playlist.ts";
-import type { ImportOptions, TrackBatchRecovery } from "./import-playlist.ts";
+import { UnconfirmedPlaylistCreationError, UnconfirmedTrackBatchError } from "./playlist-import/index.ts";
 import type { Logger } from "./logger.ts";
 
 interface CliOptions {
@@ -15,7 +14,7 @@ interface CliOptions {
     playlistName?: string;
     resume?: string;
     resolvePending?: "applied" | "retry";
-    resolveTrackBatch?: TrackBatchRecovery;
+    resolveTrackBatch?: "retry" | "confirm-added";
     retryPlaylistCreation?: boolean;
     createdPlaylistId?: string;
     verbose?: boolean;
@@ -57,7 +56,7 @@ async function run(options: CliOptions): Promise<void> {
     const defaultConfig = existsSync("./config.json") && !existsSync("./data/config.json")
         ? "./config.json"
         : "./data/config.json";
-    const config = readConfig(options.configJsonPath ?? defaultConfig, options.playlistName, log);
+    const config = readConfig(options.configJsonPath ?? defaultConfig, options.playlistName);
     const resumeDir = options.resume ?? config.resumeDir;
     const snapshot = resumeDir === undefined ? undefined : new FsCacher(resumeDir).getSnapshot();
     const recovery = readRecoveryOptions(options, snapshot);
@@ -67,25 +66,31 @@ async function run(options: CliOptions): Promise<void> {
         log.info(`Import state: ${fsCacher.folderPath}`);
     };
     saveActiveCache = saveCache;
-    let result;
+    let result: ImportResult | undefined;
     try {
-        result = await importConfiguredPlaylist(config, { cacher: ramCacher, ...recovery }, log);
+        result = await importConfiguredPlaylist(config, { cacher: ramCacher, recovery }, log);
     } catch (error) {
         reportError(error);
         process.exitCode = 1;
-        return;
     } finally {
         saveActiveCache = undefined;
-        saveCache();
+        try {
+            saveCache();
+        } catch (error) {
+            reportError(error);
+            process.exitCode = 1;
+            result = undefined;
+        }
     }
-    log.info(`Import complete. Added: ${result.added}. Not found: ${result.notFound}.`);
+    if (!result) return;
+    log.info(`Import complete. Searched: ${result.search.processed}. Found: ${result.search.found}. Not found: ${result.search.notFound}. Added this run: ${result.append.added}. Total added: ${result.append.totalAdded}. Remaining: ${result.append.remaining}.`);
 }
 
 /** Convert CLI flags, including the legacy flag, into a decision for a single stage. */
 function readRecoveryOptions(
     options: CliOptions,
-    snapshot?: CacherSnapshot,
-): Pick<ImportOptions, "playlistCreationRecovery" | "trackBatchRecovery"> {
+    snapshot?: ImportState,
+): Recovery | undefined {
     const { createdPlaylistId, retryPlaylistCreation, resolveTrackBatch, resolvePending } = options;
     if ([createdPlaylistId !== undefined, retryPlaylistCreation, resolveTrackBatch, resolvePending].filter(Boolean).length > 1) {
         throw new Error("Specify only one recovery option");
@@ -93,14 +98,14 @@ function readRecoveryOptions(
     if (createdPlaylistId !== undefined) {
         const playlistId = createdPlaylistId.trim();
         if (!playlistId) throw new Error("--created-playlist-id requires a non-empty ID");
-        return { playlistCreationRecovery: { kind: "use-existing", playlistId } };
+        return { kind: "create-playlist", action: "use-existing", playlistId };
     }
-    if (retryPlaylistCreation || (resolvePending === "retry" && snapshot?.playlistCreation?.status === "unconfirmed")) {
-        return { playlistCreationRecovery: { kind: "retry" } };
+    if (retryPlaylistCreation || (resolvePending === "retry" && snapshot?.playlist.kind === "creation-unconfirmed")) {
+        return { kind: "create-playlist", action: "retry" };
     }
-    if (resolveTrackBatch) return { trackBatchRecovery: resolveTrackBatch };
-    if (resolvePending) return { trackBatchRecovery: resolvePending === "applied" ? "confirm-added" : "retry" };
-    return {};
+    if (resolveTrackBatch) return { kind: "append-tracks", action: resolveTrackBatch };
+    if (resolvePending) return { kind: "append-tracks", action: resolvePending === "applied" ? "confirm-added" : "retry" };
+    return undefined;
 }
 
 function reportError(error: unknown): void {

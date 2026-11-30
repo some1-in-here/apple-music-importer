@@ -1,12 +1,11 @@
 import { readFileSync } from "node:fs";
-import type { Logger } from "./logger.ts";
-import { createMusicProvider } from "./music-provider/index.ts";
-import type { MusicProviderApi } from "./music-provider/index.ts";
-import type { PlaylistTarget } from "./import-playlist.ts";
+import { parseMusicProviderConfig } from "./music-provider/index.ts";
+import type { MusicProviderConfig } from "./music-provider/index.ts";
+import type { PlaylistTarget } from "./playlist-import/index.ts";
 
 export interface Config {
     songsPath: string;
-    provider: MusicProviderApi;
+    provider: MusicProviderConfig;
     playlist: PlaylistTarget;
     resumeDir?: string;
 }
@@ -29,7 +28,7 @@ function optionalString(value: unknown, field: string): string | undefined {
     return value === undefined ? undefined : nonEmptyString(value, field);
 }
 
-export function readConfig(path: string, playlistNameOverride?: string, logger?: Logger): Config {
+export function readConfig(path: string, playlistNameOverride?: string): Config {
     const input = readFileSync(path, "utf8");
     let value: unknown;
     try {
@@ -62,7 +61,7 @@ export function readConfig(path: string, playlistNameOverride?: string, logger?:
 
     return {
         songsPath: nonEmptyString(config.songsPath, "songsPath"),
-        provider: createMusicProvider(config, logger),
+        provider: parseMusicProviderConfig(config),
         playlist: target,
         resumeDir: previousOutput && nonEmptyString(previousOutput.dir, "previousOutputInfo.dir"),
     };

@@ -1,11 +1,11 @@
 import type { Logger } from "../../logger.ts";
 import { ProviderWriteRejectedError } from "../abstract/index.ts";
-import type { MusicProviderApi, Playlist, ResolvedTrack, Track } from "../abstract/index.ts";
+import type { MusicProvider, Playlist, ResolvedTrack, Track } from "../abstract/index.ts";
 import { newStrategy } from "./strategies/new.ts";
 import { oldStrategy } from "./strategies/old.ts";
 import type { Credentials, Strategy } from "./strategy.ts";
 
-interface AppleApiOptions {
+export interface AppleApiOptions {
     strategy: "old" | "new";
     storefront: string;
 }
@@ -13,7 +13,7 @@ interface AppleApiOptions {
 const strategies = { old: oldStrategy, new: newStrategy };
 const rejectedStatuses = new Set([400, 401, 403, 404, 405, 413, 415, 422, 429]);
 
-class AppleMusicApi implements MusicProviderApi {
+class AppleMusicProvider implements MusicProvider {
     private readonly logger?: Logger;
     private readonly credentials: Credentials;
     private readonly strategy: Strategy;
@@ -104,7 +104,7 @@ class AppleMusicApi implements MusicProviderApi {
     }
 }
 
-export function createAppleProvider(credentials: unknown, options: unknown, logger?: Logger): MusicProviderApi {
+export function parseAppleConfig(credentials: unknown, options: unknown): AppleMusicConfig {
     const tokens = readObject(credentials, "credentials");
     const settings = options === undefined ? {} : readObject(options, "appleApi");
     const strategy = settings.strategy === undefined ? "old" : settings.strategy;
@@ -115,10 +115,10 @@ export function createAppleProvider(credentials: unknown, options: unknown, logg
         : readString(settings.storefront, "appleApi.storefront")).toLowerCase();
     if (!/^[a-z]{2}$/.test(storefront)) throw new Error("appleApi.storefront must be a two-letter country code");
 
-    return new AppleMusicApi({
+    return { kind: "apple", credentials: {
         userToken: readString(tokens.userToken, "credentials.userToken"),
         mediaUserToken: readString(tokens.mediaUserToken, "credentials.mediaUserToken"),
-    }, { strategy, storefront }, logger);
+    }, strategy, storefront };
 }
 
 function readObject(value: unknown, field: string): Record<string, unknown> {
@@ -129,4 +129,13 @@ function readObject(value: unknown, field: string): Record<string, unknown> {
 function readString(value: unknown, field: string): string {
     if (typeof value !== "string" || !value.trim()) throw new Error(`${field} must be a non-empty string`);
     return value.trim();
+}
+
+export interface AppleMusicConfig extends AppleApiOptions {
+    kind: "apple";
+    credentials: Credentials;
+}
+
+export function createAppleProvider(config: AppleMusicConfig, logger?: Logger): MusicProvider {
+    return new AppleMusicProvider(config.credentials, config, logger);
 }

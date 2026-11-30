@@ -53,6 +53,14 @@ If the outcome is unknown, check Apple Music before retrying:
 - **Playlist creation** — use `--created-playlist-id=ID` if it exists, or `--retry-playlist-creation` if it does not.
 - **Adding tracks** — use `--resolve-track-batch=confirm-added` if the whole batch was added, or `--resolve-track-batch=retry` if none were added.
 
+## Import state
+
+The CLI loads a snapshot into RAM and writes it back when the import finishes or a handled interruption occurs. It does not write checkpoints to disk during normal execution. Forced termination or power loss can lose progress; inspect Apple Music before resuming after such an event.
+
+The current state format is version 5; older snapshots are not supported. You may manually edit the search track IDs in `state.json`, including appending provider IDs. Preserve the already confirmed prefix and any unconfirmed batch's range and contents. The importer trusts the input and saved destination, and does not lock files. Do not run two imports using the same snapshot at once.
+
+For library consumers, `MusicProvider.addTracksToPlaylist` resolves when the whole logical batch is accepted; `ProviderWriteRejectedError` means no changes were applied. Other errors leave the outcome unconfirmed, potentially including partial application. Inspect the playlist and edit the snapshot explicitly if a batch was partially applied.
+
 ## License
 
 [MIT](LICENSE)

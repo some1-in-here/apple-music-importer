@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createMusicProvider } from "../src/music-provider/index.ts";
+import { createMusicProvider, parseMusicProviderConfig } from "../src/music-provider/index.ts";
 import { readConfig } from "../src/config.ts";
 import { parseTracks } from "../src/parser.ts";
 
@@ -55,10 +55,10 @@ for (const strategy of ["old", "new"] as const) {
             assert.ok(response);
             return response;
         });
-        const client = createMusicProvider({
+        const client = createMusicProvider(parseMusicProviderConfig({
             credentials: { userToken: "developer", mediaUserToken: "user" },
             ...(strategy === "new" ? { appleApi: { strategy, storefront: "DE" } } : {}),
-        });
+        }));
         const track = { artist: "Artist", title: "Title" };
         assert.deepEqual(await client.findTrack(track), { track: { title: "Catalog Title", artist: "Catalog Artist" }, id: "first" });
         assert.deepEqual(await client.createPlaylist("Playlist"), { id: "p.created", name: "Playlist" });

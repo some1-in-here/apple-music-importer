@@ -1,11 +1,19 @@
 import type { Logger } from "../logger.ts";
-import { createAppleProvider } from "./apple/index.ts";
-import type { MusicProviderApi } from "./abstract/index.ts";
+import { createAppleProvider, parseAppleConfig } from "./apple/index.ts";
+import type { AppleMusicConfig } from "./apple/index.ts";
+import type { MusicProvider } from "./abstract/index.ts";
 
 export { ProviderWriteRejectedError } from "./abstract/index.ts";
-export type { MusicProviderApi, Playlist, ResolvedTrack, Track } from "./abstract/index.ts";
+export type { MusicProvider, Playlist, ResolvedTrack, Track } from "./abstract/index.ts";
+export type { AppleMusicConfig } from "./apple/index.ts";
+export type MusicProviderConfig = AppleMusicConfig;
 
-/** Create a provider client from the credentials and options in an import config. */
-export function createMusicProvider(config: Readonly<Record<string, unknown>>, logger?: Logger): MusicProviderApi {
-    return createAppleProvider(config.credentials, config.appleApi, logger);
+export function parseMusicProviderConfig(config: Readonly<Record<string, unknown>>): MusicProviderConfig {
+    return parseAppleConfig(config.credentials, config.appleApi);
+}
+
+export function createMusicProvider(config: MusicProviderConfig, logger?: Logger): MusicProvider {
+    switch (config.kind) {
+        case "apple": return createAppleProvider(config, logger);
+    }
 }
