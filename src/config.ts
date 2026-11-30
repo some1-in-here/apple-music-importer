@@ -38,17 +38,12 @@ export function readConfig(path: string, playlistNameOverride?: string): Config 
     }
 
     const config = object(value, "Config");
+    const provider = parseMusicProviderConfig(config.provider);
     const playlist = config.playlist === undefined ? undefined : object(config.playlist, "playlist");
-    let playlistId = optionalString(playlist?.id, "playlist.id");
+    const playlistId = optionalString(playlist?.id, "playlist.id");
     let playlistName = optionalString(playlist?.name, "playlist.name");
 
     if (playlistId && playlistName) throw new Error("Set either playlist.id or playlist.name");
-    if (!playlist) {
-        // Old configs gave the playlist ID precedence over the name.
-        const credentials = config.credentials === undefined ? {} : object(config.credentials, "credentials");
-        playlistId = optionalString(credentials.playlistId ?? config.playlistId, "playlistId");
-        playlistName = optionalString(credentials.playlistName, "credentials.playlistName");
-    }
     if (playlistNameOverride !== undefined) {
         if (playlist?.id !== undefined) throw new Error("--playlist-name cannot be used with playlist.id");
         playlistName = nonEmptyString(playlistNameOverride, "--playlist-name");
@@ -61,7 +56,7 @@ export function readConfig(path: string, playlistNameOverride?: string): Config 
 
     return {
         songsPath: nonEmptyString(config.songsPath, "songsPath"),
-        provider: parseMusicProviderConfig(config),
+        provider,
         playlist: target,
         resumeDir: previousOutput && nonEmptyString(previousOutput.dir, "previousOutputInfo.dir"),
     };

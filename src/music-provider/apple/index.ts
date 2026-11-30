@@ -104,20 +104,20 @@ class AppleMusicProvider implements MusicProvider {
     }
 }
 
-export function parseAppleConfig(credentials: unknown, options: unknown): AppleMusicConfig {
-    const tokens = readObject(credentials, "credentials");
-    const settings = options === undefined ? {} : readObject(options, "appleApi");
+export function parseAppleConfig(config: unknown): AppleMusicConfig {
+    const settings = readObject(config, "provider.apple");
+    const tokens = readObject(settings.credentials, "provider.apple.credentials");
     const strategy = settings.strategy === undefined ? "old" : settings.strategy;
-    if (strategy !== "old" && strategy !== "new") throw new Error('appleApi.strategy must be "old" or "new"');
+    if (strategy !== "old" && strategy !== "new") throw new Error('provider.apple.strategy must be "old" or "new"');
 
     const storefront = (settings.storefront === undefined
         ? "us"
-        : readString(settings.storefront, "appleApi.storefront")).toLowerCase();
-    if (!/^[a-z]{2}$/.test(storefront)) throw new Error("appleApi.storefront must be a two-letter country code");
+        : readString(settings.storefront, "provider.apple.storefront")).toLowerCase();
+    if (!/^[a-z]{2}$/.test(storefront)) throw new Error("provider.apple.storefront must be a two-letter country code");
 
     return { kind: "apple", credentials: {
-        userToken: readString(tokens.userToken, "credentials.userToken"),
-        mediaUserToken: readString(tokens.mediaUserToken, "credentials.mediaUserToken"),
+        userToken: readString(tokens.userToken, "provider.apple.credentials.userToken"),
+        mediaUserToken: readString(tokens.mediaUserToken, "provider.apple.credentials.mediaUserToken"),
     }, strategy, storefront };
 }
 

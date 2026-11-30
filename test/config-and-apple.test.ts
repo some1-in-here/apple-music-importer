@@ -7,25 +7,34 @@ import { createMusicProvider, parseMusicProviderConfig } from "../src/music-prov
 import { readConfig } from "../src/config.ts";
 import { parseTracks } from "../src/parser.ts";
 
-test("JSON config supports the new target and the previous fields", t => {
+test("JSON config validates exactly one provider and the playlist target", t => {
     const dir = mkdtempSync(join(tmpdir(), "apple-importer-config-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const file = join(dir, "config.json");
     writeFileSync(file, `{
         "songsPath": "songs.txt",
-        "credentials": { "userToken": "developer", "mediaUserToken": "user" },
-        "playlist": { "id": "p.playlist" },
-        "appleApi": { "strategy": "new", "storefront": "DE" }
+        "provider": { "apple": {
+            "credentials": { "userToken": "developer", "mediaUserToken": "user" },
+            "strategy": "new", "storefront": "DE"
+        } },
+        "playlist": { "id": "p.playlist" }
     }`);
     assert.deepEqual(readConfig(file).playlist, { id: "p.playlist" });
     assert.throws(() => readConfig(file, "New playlist"), /cannot be used with playlist.id/);
 
-    const credentials = { userToken: "developer", mediaUserToken: "user", playlistId: "old-id" };
-    writeFileSync(file, JSON.stringify({ songsPath: "songs.txt", credentials }));
-    assert.deepEqual(readConfig(file).playlist, { id: "old-id" });
+    const apple = { credentials: { userToken: "developer", mediaUserToken: "user" } };
+    assert.deepEqual(readConfig(file).provider, { kind: "apple", ...apple, strategy: "new", storefront: "de" });
+    for (const provider of [{}, { apple, spotify: {} }]) {
+        writeFileSync(file, JSON.stringify({ songsPath: "songs.txt", provider }));
+        assert.throws(() => readConfig(file), /exactly one music provider/);
+    }
+    writeFileSync(file, JSON.stringify({ songsPath: "songs.txt", provider: { spotify: {} } }));
+    assert.throws(() => readConfig(file), /Unsupported music provider: spotify/);
+    writeFileSync(file, JSON.stringify({ songsPath: "songs.txt", credentials: apple.credentials }));
+    assert.throws(() => readConfig(file), /exactly one music provider/);
 
     writeFileSync(file, JSON.stringify({
-        songsPath: "songs.txt", credentials, playlist: { id: "p.playlist", name: "Conflict" },
+        songsPath: "songs.txt", provider: { apple }, playlist: { id: "p.playlist", name: "Conflict" },
     }));
     assert.throws(() => readConfig(file), /Set either playlist.id or playlist.name/);
 
@@ -56,8 +65,10 @@ for (const strategy of ["old", "new"] as const) {
             return response;
         });
         const client = createMusicProvider(parseMusicProviderConfig({
-            credentials: { userToken: "developer", mediaUserToken: "user" },
-            ...(strategy === "new" ? { appleApi: { strategy, storefront: "DE" } } : {}),
+            apple: {
+                credentials: { userToken: "developer", mediaUserToken: "user" },
+                ...(strategy === "new" ? { strategy, storefront: "DE" } : {}),
+            },
         }));
         const track = { artist: "Artist", title: "Title" };
         assert.deepEqual(await client.findTrack(track), { track: { title: "Catalog Title", artist: "Catalog Artist" }, id: "first" });

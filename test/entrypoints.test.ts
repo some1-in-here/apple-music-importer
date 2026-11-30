@@ -57,7 +57,7 @@ test("library imports are silent by default and send logs to an injected logger"
     writeFileSync(join(dir, "songs.txt"), "Bad line\nArtist - Song\n");
     writeFileSync(join(dir, "config.json"), JSON.stringify({
         songsPath: "songs.txt",
-        credentials: { userToken: "test", mediaUserToken: "test" },
+        provider: { apple: { credentials: { userToken: "test", mediaUserToken: "test" } } },
     }));
     const moduleUrl = new URL("../src/index.ts", import.meta.url);
     const run = spawnSync(process.execPath, ["--input-type=module", "--eval", `
@@ -91,7 +91,7 @@ test("the CLI uses a disk cache for new and resumed imports", t => {
     writeFileSync(join(dir, "songs.txt"), "");
     const config = {
         songsPath: "songs.txt",
-        credentials: { userToken: "test", mediaUserToken: "test" },
+        provider: { apple: { credentials: { userToken: "test", mediaUserToken: "test" } } },
     };
     writeFileSync(join(dir, "config.json"), JSON.stringify(config));
     const run = (...args: string[]) => spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: "utf8" });
@@ -116,7 +116,7 @@ test("the CLI saves searched tracks on an API error without writing during the i
     writeFileSync(join(dir, "songs.txt"), "Artist - First\nArtist - Second\n");
     writeFileSync(join(dir, "config.json"), JSON.stringify({
         songsPath: "songs.txt",
-        credentials: { userToken: "test", mediaUserToken: "test" },
+        provider: { apple: { credentials: { userToken: "test", mediaUserToken: "test" } } },
     }));
     const mock = `
         import { existsSync, readFileSync } from "node:fs";
@@ -165,7 +165,7 @@ test("the CLI accepts separate recovery flags for creation and track batches", t
     writeFileSync(join(dir, "songs.txt"), "");
     writeFileSync(join(dir, "config.json"), JSON.stringify({
         songsPath: "songs.txt",
-        credentials: { userToken: "test", mediaUserToken: "test" },
+        provider: { apple: { credentials: { userToken: "test", mediaUserToken: "test" } } },
     }));
     const stateFile = join(dir, "state.json");
     const run = (flag: string) => spawnSync(process.execPath, [cli, "--resume=.", flag], { cwd: dir, encoding: "utf8" });

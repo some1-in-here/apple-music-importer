@@ -37,7 +37,7 @@ function createCliLogger(verbose: boolean): Logger {
 
 const command = new Command()
     .name("music-importer")
-    .description("Import a local track list into an Apple Music playlist.")
+    .description("Import a local track list into a music playlist.")
     .allowExcessArguments(false)
     .option("--config-json-path <file>", "config file (defaults to ./data/config.json or ./config.json)")
     .option("--playlist-name <name>", "override the name for a new playlist")
