@@ -1,2 +1,7 @@
 .idea
-tmp
+node_modules/
+dist/
+tmp/
+data/
+config.json
+music-importer.log

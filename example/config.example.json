@@ -1,0 +1,16 @@
+{
+  "songsPath": "./data/songs.txt",
+  "provider": {
+    "apple": {
+      "credentials": {
+        "userToken": "<bearer token>",
+        "mediaUserToken": "<music user token>"
+      },
+      "strategy": "old",
+      "storefront": "us"
+    }
+  },
+  "playlist": {
+    "name": "My Imports"
+  }
+}
